@@ -13,7 +13,8 @@ Task manager built with the programmer's workflow in mind. Beyond the basics (cr
 - Dark mode with automatic detection of system preference
 - Markdown descriptions, including code blocks with syntax highlighting
 - Templates to create tasks faster (bug report, feature request, etc.)
-- Import issues from public GitHub repositories as tasks
+- Import open GitHub Issues from public repositories as tasks (pull requests are excluded and already-imported issues are detected)
+- Export and restore versioned JSON backups with schema, size, and relationship validation
 - Command Palette (`Cmd/Ctrl + K`) to navigate and perform actions without taking your hands off the keyboard
 - Keyboard shortcuts (`N` new task, `/` search, `Esc` closes modals)
 
@@ -38,7 +39,7 @@ npm install
 npm run dev
 ```
 
-Requires Node.js 18+. To generate the production build: `npm run build`.
+Requires Node.js 22 or newer. To generate the production build: `npm run build`.
 
 ## Project Structure
 
