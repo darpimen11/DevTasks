@@ -45,13 +45,15 @@ export const Header: React.FC<HeaderProps> = ({
   }
 
   return (
-    <header className="border-b border-border bg-surface shrink-0 transition-colors duration-300">
+    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-xl shrink-0 transition-colors duration-300">
       {/* Top row */}
       <div className="h-14 flex items-center justify-between px-5 gap-4">
         <div className="flex items-center gap-3 flex-1 min-w-0">
           {/* Mobile burger */}
           <button
+            type="button"
             onClick={onMenuClick}
+            aria-label="Open navigation menu"
             className="md:hidden p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-border/20 transition-colors shrink-0"
           >
             <Menu className="h-5 w-5" />
@@ -64,7 +66,8 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
             <input
               id="search-input"
-              type="text"
+              type="search"
+              aria-label="Search tasks"
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
               placeholder="Search tasks..."
@@ -72,7 +75,9 @@ export const Header: React.FC<HeaderProps> = ({
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => onSearchQueryChange('')}
+                aria-label="Clear search"
                 className="absolute inset-y-0 right-2 flex items-center text-text-secondary hover:text-text-primary"
               >
                 <X className="h-3.5 w-3.5" />
@@ -86,17 +91,21 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* View Mode Toggle — desktop (lg+) only */}
-          <div className="hidden lg:flex bg-surface border border-border rounded-lg p-0.5 ml-2 shrink-0">
+          <div role="group" aria-label="View mode" className="hidden lg:flex bg-background/70 border border-border rounded-lg p-0.5 ml-2 shrink-0">
             <button
+              type="button"
               onClick={() => onViewModeChange('list')}
-              className={`p-1 rounded-md transition-colors ${viewMode === 'list' ? 'bg-background shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
+              aria-pressed={viewMode === 'list'}
+              className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-surface shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
               title="List view"
             >
               <LayoutList className="h-4 w-4" />
             </button>
             <button
+              type="button"
               onClick={() => onViewModeChange('kanban')}
-              className={`p-1 rounded-md transition-colors ${viewMode === 'kanban' ? 'bg-background shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
+              aria-pressed={viewMode === 'kanban'}
+              className={`p-1.5 rounded-md transition-colors ${viewMode === 'kanban' ? 'bg-surface shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
               title="Kanban view"
             >
               <LayoutDashboard className="h-4 w-4" />
@@ -105,6 +114,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Sort selector */}
           <select
+            aria-label="Sort tasks"
             value={sortOrder}
             onChange={(e) => onSortOrderChange(e.target.value as SortOrder)}
             className="text-xs rounded-lg border border-border bg-surface text-text-secondary px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent transition-colors duration-300"
@@ -117,13 +127,14 @@ export const Header: React.FC<HeaderProps> = ({
           </select>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button onClick={onGithubImportClick} variant="ghost" className="px-2" title="Import from GitHub">
+          <Button onClick={onGithubImportClick} variant="ghost" className="px-2" title="Import from GitHub" aria-label="Import from GitHub">
             <GitPullRequest className="h-4 w-4" />
           </Button>
-          <Button onClick={onNewTaskClick} className="flex items-center gap-1.5 shadow-sm">
+          <Button onClick={onNewTaskClick} className="flex items-center gap-1.5 shadow-sm" title="New task (N)">
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">New task</span>
             <span className="sm:hidden">New</span>
+            <kbd className="hidden xl:inline-flex ml-1 rounded border border-white/20 px-1.5 py-0.5 text-[9px] font-mono opacity-70">N</kbd>
           </Button>
         </div>
       </div>
