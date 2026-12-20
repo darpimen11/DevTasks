@@ -12,6 +12,7 @@ import { GithubImportModal } from './features/tasks/components/GithubImportModal
 import { DataPortabilityModal } from './components/ui/DataPortabilityModal'
 import { useTasksStore } from './store/tasksStore'
 import { useCategoriesStore } from './store/categoriesStore'
+import { MAX_TASKS } from './utils/backup'
 import type { Priority, Subtask } from './features/tasks/types'
 
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
@@ -28,7 +29,7 @@ type QuickFilter = 'all' | 'active' | 'today' | 'overdue' | 'completed'
 const PRIORITY_ORDER: Record<Priority, number> = { urgent: 0, high: 1, medium: 2, low: 3 }
 
 export const App: React.FC = () => {
-  const { theme } = useTheme()
+  const { theme, toggleTheme } = useTheme()
   const { tasks, addTask, reorderTasks } = useTasksStore()
   const { categories } = useCategoriesStore()
 
@@ -104,23 +105,7 @@ export const App: React.FC = () => {
   tomorrowStart.setDate(tomorrowStart.getDate() + 1)
   const tomorrowStartMs = tomorrowStart.getTime()
 
-  const scopedTasks = useMemo(
-    () => activeCategoryId ? tasks.filter((task) => task.categoryId === activeCategoryId) : tasks,
-    [tasks, activeCategoryId],
-  )
-
-  const taskStats = useMemo(() => {
-    const active = scopedTasks.filter((task) => !task.completed)
-    return {
-      total: scopedTasks.length,
-      active: active.length,
-      today: active.filter((task) => task.dueDate !== undefined && task.dueDate >= todayStartMs && task.dueDate < tomorrowStartMs).length,
-      overdue: active.filter((task) => task.dueDate !== undefined && task.dueDate < todayStartMs).length,
-      completed: scopedTasks.filter((task) => task.completed).length,
-    }
-  }, [scopedTasks, todayStartMs, tomorrowStartMs])
-
-  const filteredAndSortedTasks = useMemo(() => {
+  const filteredTasks = useMemo(() => {
     let result = [...tasks]
 
     // Category filter
@@ -140,6 +125,33 @@ export const App: React.FC = () => {
       )
     }
 
+    // Text search
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim()
+      result = result.filter(
+        (t) =>
+          t.title.toLowerCase().includes(q) ||
+          (t.description && t.description.toLowerCase().includes(q)),
+      )
+    }
+
+    return result
+  }, [tasks, activeCategoryId, priorityFilter, activeTag, searchQuery])
+
+  const taskStats = useMemo(() => {
+    const active = filteredTasks.filter((task) => !task.completed)
+    return {
+      total: filteredTasks.length,
+      active: active.length,
+      today: active.filter((task) => task.dueDate !== undefined && task.dueDate >= todayStartMs && task.dueDate < tomorrowStartMs).length,
+      overdue: active.filter((task) => task.dueDate !== undefined && task.dueDate < todayStartMs).length,
+      completed: filteredTasks.filter((task) => task.completed).length,
+    }
+  }, [filteredTasks, todayStartMs, tomorrowStartMs])
+
+  const filteredAndSortedTasks = useMemo(() => {
+    let result = [...filteredTasks]
+
     // Focus filter
     if (quickFilter === 'active') {
       result = result.filter((task) => !task.completed)
@@ -149,16 +161,6 @@ export const App: React.FC = () => {
       result = result.filter((task) => !task.completed && task.dueDate !== undefined && task.dueDate < todayStartMs)
     } else if (quickFilter === 'completed') {
       result = result.filter((task) => task.completed)
-    }
-
-    // Text search
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim()
-      result = result.filter(
-        (t) =>
-          t.title.toLowerCase().includes(q) ||
-          (t.description && t.description.toLowerCase().includes(q)),
-      )
     }
 
     // Sort
@@ -172,7 +174,7 @@ export const App: React.FC = () => {
     })
 
     return result
-  }, [tasks, activeCategoryId, priorityFilter, activeTag, sortOrder, searchQuery, quickFilter, todayStartMs, tomorrowStartMs])
+  }, [filteredTasks, quickFilter, sortOrder, todayStartMs, tomorrowStartMs])
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -205,13 +207,15 @@ export const App: React.FC = () => {
     subtasks?: Omit<Subtask, 'id'>[],
     dueDate?: number,
   ) => {
+    if (tasks.length >= MAX_TASKS) {
+      toast.error('Task limit reached. Delete tasks before adding more.')
+      return
+    }
     addTask(title, description, priority, categoryId, tags, subtasks, undefined, dueDate)
 
     setIsNewTaskModalOpen(false)
     toast.success('Task created successfully')
   }
-
-  const { toggleTheme } = useTheme()
 
   const commands = [
     {

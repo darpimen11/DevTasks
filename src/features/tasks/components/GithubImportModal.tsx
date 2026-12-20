@@ -1,41 +1,16 @@
-import React, { useMemo, useState } from 'react'
-import { AlertCircle, CheckSquare, Square, CircleDot } from 'lucide-react'
+import React, { useMemo, useRef, useState } from 'react'
+import { AlertCircle, CircleDot } from 'lucide-react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { toast } from 'sonner'
 import { useTasksStore } from '../../../store/tasksStore'
-
-interface GithubIssue {
-  id: number
-  number: number
-  title: string
-  body: string | null
-  html_url: string
-  pull_request?: { url: string; html_url: string }
-}
+import { MAX_TASKS } from '../../../utils/backup'
+import { canonicalIssueUrl, isValidGithubIssue, isValidRepo, normalizeRepo } from '../githubImport'
+import type { GithubIssue } from '../githubImport'
 
 interface GithubImportModalProps {
   isOpen: boolean
   onClose: () => void
-}
-
-const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
-
-const normalizeRepo = (value: string) => {
-  const trimmed = value.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/+$/, '').replace(/\.git$/i, '')
-  return trimmed
-}
-
-const canonicalIssueUrl = (value: string) => {
-  try {
-    const url = new URL(value)
-    if (url.protocol !== 'https:' || url.hostname !== 'github.com') return null
-    url.search = ''
-    url.hash = ''
-    return url.toString().replace(/\/$/, '').toLowerCase()
-  } catch {
-    return null
-  }
 }
 
 export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, onClose }) => {
@@ -46,23 +21,28 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
   const [error, setError] = useState<string | null>(null)
   const [selectedIssueIds, setSelectedIssueIds] = useState<Set<number>>(new Set())
   const [importing, setImporting] = useState(false)
+  const searchRequestRef = useRef(0)
   const existingIssueUrls = useMemo(
     () => new Set(tasks.map((task) => canonicalIssueUrl(task.githubUrl || '')).filter((url): url is string => url !== null)),
     [tasks],
   )
   const duplicateCount = useMemo(
-    () => issues.filter((issue) => canonicalIssueUrl(issue.html_url) && existingIssueUrls.has(canonicalIssueUrl(issue.html_url)!)).length,
+    () => issues.filter((issue) => {
+      const url = canonicalIssueUrl(issue.html_url)
+      return url !== null && existingIssueUrls.has(url)
+    }).length,
     [issues, existingIssueUrls],
   )
 
   const handleSearch = async (event: React.FormEvent) => {
     event.preventDefault()
     const normalizedRepo = normalizeRepo(repo)
-    if (!REPO_PATTERN.test(normalizedRepo)) {
+    if (!isValidRepo(normalizedRepo)) {
       setError('Use a valid public repository: owner/repo.')
       return
     }
 
+    const requestId = ++searchRequestRef.current
     setLoading(true)
     setError(null)
     setIssues([])
@@ -73,9 +53,15 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
         'https://api.github.com/repos/' + normalizedRepo + '/issues?state=open&per_page=30',
         { headers: { Accept: 'application/vnd.github+json' } },
       )
+      if (requestId !== searchRequestRef.current) return
       if (!response.ok) {
-        if (response.status === 403 || response.status === 429) {
+        const rateLimited = response.status === 429 ||
+          (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0')
+        if (rateLimited) {
           throw new Error('GitHub rate limit reached. Try again later.')
+        }
+        if (response.status === 403) {
+          throw new Error('GitHub denied the request. Check repository access and try again.')
         }
         if (response.status === 404) {
           throw new Error('Repository not found or not public. Check the owner/repo name.')
@@ -84,21 +70,16 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
       }
 
       const data: unknown = await response.json()
+      if (requestId !== searchRequestRef.current) return
       if (!Array.isArray(data)) throw new Error('GitHub returned an unexpected response.')
-      const validIssues = (data as GithubIssue[]).filter((issue) =>
-        Number.isInteger(issue.id) &&
-        Number.isInteger(issue.number) &&
-        typeof issue.title === 'string' && issue.title.trim().length > 0 &&
-        typeof issue.html_url === 'string' &&
-        canonicalIssueUrl(issue.html_url) !== null &&
-        !issue.pull_request,
-      )
+      const validIssues = data.filter(isValidGithubIssue)
       setIssues(validIssues)
       if (validIssues.length === 0) toast.info('No open issues found in this repository.')
     } catch (err: unknown) {
+      if (requestId !== searchRequestRef.current) return
       setError(err instanceof Error ? err.message : 'Unknown error')
     } finally {
-      setLoading(false)
+      if (requestId === searchRequestRef.current) setLoading(false)
     }
   }
 
@@ -129,17 +110,24 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
     setImporting(true)
     try {
       const issuesToImport = importableIssues.filter((issue) => selectedIssueIds.has(issue.id))
+      const currentTasks = useTasksStore.getState().tasks
+      const remainingSlots = Math.max(0, MAX_TASKS - currentTasks.length)
+      if (remainingSlots === 0) {
+        toast.error('Task limit reached. Delete tasks before importing more.')
+        return
+      }
+
       const latestUrls = new Set(
-        useTasksStore.getState().tasks
+        currentTasks
           .map((task) => canonicalIssueUrl(task.githubUrl || ''))
-          .filter(Boolean),
+          .filter((url): url is string => url !== null),
       )
       const freshIssues = issuesToImport.filter((issue) => {
         const url = canonicalIssueUrl(issue.html_url)
         if (!url || latestUrls.has(url)) return false
         latestUrls.add(url)
         return true
-      })
+      }).slice(0, remainingSlots)
 
       freshIssues.forEach((issue) => {
         addTask(
@@ -212,18 +200,15 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
                 const selected = selectedIssueIds.has(issue.id)
                 return (
                   <div key={issue.id} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-accent/50">
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={selected}
-                      aria-label={'Select issue #' + issue.number + ': ' + issue.title}
-                      disabled={isDuplicate}
-                      onClick={() => toggleSelection(issue.id)}
-                      className="flex min-w-0 flex-1 items-start gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <span className="pt-0.5">
-                        {selected ? <CheckSquare className="h-4 w-4 text-accent" /> : <Square className="h-4 w-4 text-text-secondary" />}
-                      </span>
+                    <label className={'flex min-w-0 flex-1 items-start gap-3 text-left ' + (isDuplicate ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}>
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        disabled={isDuplicate}
+                        onChange={() => toggleSelection(issue.id)}
+                        aria-label={'Select issue #' + issue.number + ': ' + issue.title}
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-border text-accent accent-accent focus:ring-accent disabled:cursor-not-allowed"
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="block line-clamp-1 text-sm font-medium text-text-primary">{issue.title}</span>
                         <span className="mt-1 flex items-center gap-2">
@@ -231,7 +216,7 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
                           {isDuplicate && <span className="text-xs text-text-secondary">Already imported</span>}
                         </span>
                       </span>
-                    </button>
+                    </label>
                     <a
                       href={issue.html_url}
                       target="_blank"

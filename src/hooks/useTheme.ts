@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
+import { create } from 'zustand'
 
 export type Theme = 'light' | 'dark'
 
@@ -15,8 +16,29 @@ const getInitialTheme = (): Theme => {
   )
 }
 
+interface ThemeState {
+  theme: Theme
+  setTheme: (theme: Theme) => void
+  toggleTheme: () => void
+}
+
+const useThemeStore = create<ThemeState>((set, get) => ({
+  theme: getInitialTheme(),
+  setTheme: (theme) => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', theme === 'dark')
+    }
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(THEME_KEY, theme)
+    }
+    set({ theme })
+  },
+  toggleTheme: () => get().setTheme(get().theme === 'light' ? 'dark' : 'light'),
+}))
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const theme = useThemeStore((state) => state.theme)
+  const toggleTheme = useThemeStore((state) => state.toggleTheme)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -26,13 +48,6 @@ export function useTheme() {
       localStorage.setItem(THEME_KEY, theme)
     }
   }, [theme])
-
-  const toggleTheme = () => {
-    const nextTheme = theme === 'light' ? 'dark' : 'light'
-    setTheme(nextTheme)
-    localStorage.setItem(THEME_KEY, nextTheme)
-    document.documentElement.classList.toggle('dark', nextTheme === 'dark')
-  }
 
   return { theme, toggleTheme }
 }
