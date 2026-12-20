@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { GitPullRequest, AlertCircle, CheckSquare, Square, CircleDot } from 'lucide-react'
+import { AlertCircle, CheckSquare, Square, CircleDot } from 'lucide-react'
 import { Modal } from '../../../components/ui/Modal'
 import { Button } from '../../../components/ui/Button'
 import { toast } from 'sonner'
@@ -30,6 +30,8 @@ const canonicalIssueUrl = (value: string) => {
   try {
     const url = new URL(value)
     if (url.protocol !== 'https:' || url.hostname !== 'github.com') return null
+    url.search = ''
+    url.hash = ''
     return url.toString().replace(/\/$/, '').toLowerCase()
   } catch {
     return null
