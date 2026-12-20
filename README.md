@@ -39,7 +39,7 @@ npm install
 npm run dev
 ```
 
-Requires Node.js 22 or newer. To generate the production build: `npm run build`.
+Requires Node.js 20.19+ or 22.12+. To generate the production build: `npm run build`.
 
 ## Project Structure
 
