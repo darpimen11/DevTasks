@@ -45,7 +45,7 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
   const [selectedIssueIds, setSelectedIssueIds] = useState<Set<number>>(new Set())
   const [importing, setImporting] = useState(false)
   const existingIssueUrls = useMemo(
-    () => new Set(tasks.map((task) => canonicalIssueUrl(task.githubUrl || '')).filter(Boolean)),
+    () => new Set(tasks.map((task) => canonicalIssueUrl(task.githubUrl || '')).filter((url): url is string => url !== null)),
     [tasks],
   )
   const duplicateCount = useMemo(
