@@ -11,6 +11,7 @@ import { TaskForm } from './features/tasks/components/TaskForm'
 import { GithubImportModal } from './features/tasks/components/GithubImportModal'
 import { DataPortabilityModal } from './components/ui/DataPortabilityModal'
 import { useTasksStore } from './store/tasksStore'
+import { useCategoriesStore } from './store/categoriesStore'
 import type { Priority, Subtask } from './features/tasks/types'
 
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
@@ -29,6 +30,8 @@ const PRIORITY_ORDER: Record<Priority, number> = { urgent: 0, high: 1, medium: 2
 export const App: React.FC = () => {
   const { theme } = useTheme()
   const { tasks, addTask, reorderTasks } = useTasksStore()
+  const { categories } = useCategoriesStore()
+  const activeCategory = categories.find((category) => category.id === activeCategoryId)
 
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false)
   const [isGithubModalOpen, setIsGithubModalOpen] = useState(false)
@@ -295,7 +298,7 @@ export const App: React.FC = () => {
                   DEV TASKS / WORKSPACE
                 </p>
                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-text-primary">
-                  {activeCategoryId ? 'Category' : 'My Tasks'}
+                  {activeCategoryId ? (activeCategory?.name || 'Category') : 'My Tasks'}
                 </h1>
                 <p className="mt-1 text-sm text-text-secondary">
                   {filteredAndSortedTasks.length} visible · {taskStats.active} active · {taskStats.total} total
@@ -311,7 +314,7 @@ export const App: React.FC = () => {
 
             <section aria-label="Task focus filters" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
               {([
-                { id: 'all', label: 'All tasks', value: taskStats.total, hint: 'Full workspace', tone: 'neutral' },
+                { id: 'all', label: 'All tasks', value: taskStats.total, hint: activeCategoryId ? 'This category' : 'Full workspace', tone: 'neutral' },
                 { id: 'active', label: 'Active', value: taskStats.active, hint: 'Still in progress', tone: 'accent' },
                 { id: 'today', label: 'Due today', value: taskStats.today, hint: 'Needs attention', tone: 'warning' },
                 { id: 'overdue', label: 'Overdue', value: taskStats.overdue, hint: 'Past due date', tone: 'danger' },
