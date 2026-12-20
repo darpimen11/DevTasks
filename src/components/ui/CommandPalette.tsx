@@ -142,10 +142,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose,
             ))
           )}
         </div>
-      </div>
-      <div className="flex items-center justify-between border-t border-border/80 bg-background/50 px-4 py-2.5 text-[10px] text-text-secondary/70">
-        <span>Navigate with ↑ ↓ · Run with Enter</span>
-        <span>Esc to dismiss</span>
+        <div className="flex items-center justify-between border-t border-border/80 bg-background/50 px-4 py-2.5 text-[10px] text-text-secondary/70">
+          <span>Navigate with ↑ ↓ · Run with Enter</span>
+          <span>Esc to dismiss</span>
+        </div>
       </div>
     </div>
   )
