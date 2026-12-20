@@ -13,7 +13,7 @@ export const PageWrapper: React.FC<PageWrapperProps> = ({ sidebar, header, child
       <div className="flex-1 flex flex-col h-full overflow-hidden">
         {header}
         <main className="flex-1 overflow-y-auto bg-background/50 p-4 md:p-8">
-          <div className="max-w-3xl mx-auto w-full">
+          <div className="max-w-7xl mx-auto w-full">
             {children}
           </div>
         </main>

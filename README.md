@@ -7,14 +7,16 @@ Task manager built with the programmer's workflow in mind. Beyond the basics (cr
 ## Features
 
 - Create, edit, complete, and delete tasks, with subtasks/checklists
-- Categories and priorities, with combined filters and text search
+- Categories and priorities, with combined filters, text search, and a focus overview for active, due-today, overdue, and completed tasks
 - Free tags for additional organization
-- List or Kanban view (To Do / Doing / Done) with drag-and-drop — Kanban available on desktop screens
+- List or wide Kanban view (To Do / Doing / Done) with drag-and-drop and clearer drop-stage feedback — Kanban available on desktop screens
 - Dark mode with automatic detection of system preference
 - Markdown descriptions, including code blocks with syntax highlighting
 - Templates to create tasks faster (bug report, feature request, etc.)
-- Import issues from public GitHub repositories as tasks
-- Command Palette (`Cmd/Ctrl + K`) to navigate and perform actions without taking your hands off the keyboard
+- Import open GitHub Issues from public repositories as tasks (pull requests are excluded and already-imported issues are detected)
+- Export and restore versioned JSON backups with schema, size, and relationship validation
+- Backup imports replace current browser data only after validation and explicit confirmation
+- Responsive task search and a keyboard-accessible Command Palette (`Cmd/Ctrl + K`) with arrow-key navigation
 - Keyboard shortcuts (`N` new task, `/` search, `Esc` closes modals)
 
 ## Stack
@@ -38,7 +40,7 @@ npm install
 npm run dev
 ```
 
-Requires Node.js 18+. To generate the production build: `npm run build`.
+Requires Node.js 20.19+ or 22.12+. To generate the production build: `npm run build`. To run the unit tests: `npm test`.
 
 ## Project Structure
 

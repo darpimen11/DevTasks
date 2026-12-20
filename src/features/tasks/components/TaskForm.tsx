@@ -3,6 +3,7 @@ import { Plus, X } from 'lucide-react'
 import { Button } from '../../../components/ui/Button'
 import { PRIORITY_CONFIG } from './PriorityBadge'
 import { useCategoriesStore } from '../../../store/categoriesStore'
+import { MAX_SUBTASK_TITLE_LENGTH, MAX_SUBTASKS, MAX_TAGS, MAX_TAG_LENGTH, MAX_TASK_DESCRIPTION_LENGTH, MAX_TASK_TITLE_LENGTH } from '../../../utils/backup'
 import type { Priority, Subtask } from '../types'
 import { TASK_TEMPLATES } from '../constants/templates'
 
@@ -61,7 +62,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
   const handleAddTag = () => {
     const nextTag = normalizeTag(tagInput)
-    if (!nextTag || hasTag(nextTag)) {
+    if (!nextTag || hasTag(nextTag) || tags.length >= MAX_TAGS || nextTag.length > MAX_TAG_LENGTH) {
       setTagInput('')
       return
     }
@@ -86,8 +87,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   }
 
   const handleAddSubtask = () => {
-    const title = subtaskInput.trim()
-    if (!title) return
+    const title = subtaskInput.trim().slice(0, MAX_SUBTASK_TITLE_LENGTH)
+    if (!title || subtasks.length >= MAX_SUBTASKS) return
     setSubtasks((curr) => [...curr, { title, completed: false }])
     setSubtaskInput('')
   }
@@ -115,14 +116,26 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       setError('Title is required.')
       return
     }
+    if (title.trim().length > MAX_TASK_TITLE_LENGTH) {
+      setError('Title must be ' + MAX_TASK_TITLE_LENGTH + ' characters or fewer.')
+      return
+    }
+    if (description.length > MAX_TASK_DESCRIPTION_LENGTH) {
+      setError('Description must be ' + MAX_TASK_DESCRIPTION_LENGTH + ' characters or fewer.')
+      return
+    }
 
     const pendingTag = normalizeTag(tagInput)
     const submitTags =
-      pendingTag && !hasTag(pendingTag) ? [...tags, pendingTag] : tags
+      pendingTag && !hasTag(pendingTag) && tags.length < MAX_TAGS && pendingTag.length <= MAX_TAG_LENGTH
+        ? [...tags, pendingTag]
+        : tags
 
     const pendingSubtask = subtaskInput.trim()
     const submitSubtasks =
-      pendingSubtask ? [...subtasks, { title: pendingSubtask, completed: false }] : subtasks
+      pendingSubtask && subtasks.length < MAX_SUBTASKS
+        ? [...subtasks, { title: pendingSubtask.slice(0, MAX_SUBTASK_TITLE_LENGTH), completed: false }]
+        : subtasks
 
     const submitDueDate = dueDate ? new Date(`${dueDate}T23:59:59`).getTime() : undefined
 
@@ -173,6 +186,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         <input
           type="text"
           value={title}
+          maxLength={MAX_TASK_TITLE_LENGTH}
           onChange={(e) => {
             setTitle(e.target.value)
             if (error) setError('')
@@ -193,6 +207,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         </label>
         <textarea
           value={description}
+          maxLength={MAX_TASK_DESCRIPTION_LENGTH}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="e.g. Install PostgreSQL and configure Prisma..."
           rows={3}
@@ -271,6 +286,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           <input
             type="text"
             value={tagInput}
+            maxLength={MAX_TAG_LENGTH}
             onChange={(e) => setTagInput(e.target.value)}
             onKeyDown={handleTagKeyDown}
             placeholder="e.g. frontend"
@@ -279,7 +295,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           <button
             type="button"
             onClick={handleAddTag}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-secondary hover:text-text-primary hover:bg-border/20 focus:outline-none focus:ring-2 focus:ring-accent transition-colors"
+            disabled={tags.length >= MAX_TAGS}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-secondary hover:text-text-primary hover:bg-border/20 focus:outline-none focus:ring-2 focus:ring-accent transition-colors disabled:opacity-50"
             title="Add tag"
           >
             <Plus className="h-4 w-4" />
@@ -317,6 +334,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           <input
             type="text"
             value={subtaskInput}
+            maxLength={MAX_SUBTASK_TITLE_LENGTH}
             onChange={(e) => setSubtaskInput(e.target.value)}
             onKeyDown={handleSubtaskKeyDown}
             placeholder="Add subtask..."
@@ -325,7 +343,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           <button
             type="button"
             onClick={handleAddSubtask}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-secondary hover:text-text-primary hover:bg-border/20 focus:outline-none focus:ring-2 focus:ring-accent transition-colors"
+            disabled={subtasks.length >= MAX_SUBTASKS}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-secondary hover:text-text-primary hover:bg-border/20 focus:outline-none focus:ring-2 focus:ring-accent transition-colors disabled:opacity-50"
             title="Add subtask"
           >
             <Plus className="h-4 w-4" />

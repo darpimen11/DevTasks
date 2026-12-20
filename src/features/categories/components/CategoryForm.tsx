@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Button } from '../../../components/ui/Button'
+import { MAX_CATEGORY_NAME_LENGTH } from '../../../utils/backup'
 
 const PALETTE = [
   '#6366F1', // indigo (matches accent)
@@ -37,6 +38,10 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
       setError('Name is required.')
       return
     }
+    if (name.trim().length > MAX_CATEGORY_NAME_LENGTH) {
+      setError('Name must be ' + MAX_CATEGORY_NAME_LENGTH + ' characters or fewer.')
+      return
+    }
     onSubmit(name.trim(), color)
   }
 
@@ -49,6 +54,7 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({
         <input
           type="text"
           value={name}
+          maxLength={MAX_CATEGORY_NAME_LENGTH}
           onChange={(e) => {
             setName(e.target.value)
             if (error) setError('')

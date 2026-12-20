@@ -7,6 +7,7 @@ import { useTasksStore } from '../../store/tasksStore'
 import { Modal } from '../ui/Modal'
 import { CategoryForm } from '../../features/categories/components/CategoryForm'
 import { useTheme } from '../../hooks/useTheme'
+import { MAX_CATEGORIES } from '../../utils/backup'
 import logo2 from '../../assets/logo-2.png'
 
 interface SidebarProps {
@@ -42,6 +43,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [onClose])
 
   const handleAddCategory = (name: string, color: string) => {
+    if (categories.length >= MAX_CATEGORIES) {
+      toast.error('Category limit reached. Delete a category before adding more.')
+      return
+    }
     addCategory(name, color)
     setIsCategoryModalOpen(false)
     toast.success('Category created')
