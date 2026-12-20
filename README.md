@@ -15,6 +15,7 @@ Task manager built with the programmer's workflow in mind. Beyond the basics (cr
 - Templates to create tasks faster (bug report, feature request, etc.)
 - Import open GitHub Issues from public repositories as tasks (pull requests are excluded and already-imported issues are detected)
 - Export and restore versioned JSON backups with schema, size, and relationship validation
+- Backup imports replace current browser data only after validation and explicit confirmation
 - Command Palette (`Cmd/Ctrl + K`) to navigate and perform actions without taking your hands off the keyboard
 - Keyboard shortcuts (`N` new task, `/` search, `Esc` closes modals)
 
