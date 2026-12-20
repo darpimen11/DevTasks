@@ -243,7 +243,7 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
                     </a>
                   </div>
                 )
-              })}}
+              })}
             </div>
           </div>
         )}
