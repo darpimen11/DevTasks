@@ -400,7 +400,7 @@ export const App: React.FC = () => {
               />
             )}
           </div>
-        </DndContext>Context>
+        </DndContext>
       </PageWrapper>
 
       <Modal
