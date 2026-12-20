@@ -31,7 +31,6 @@ export const App: React.FC = () => {
   const { theme } = useTheme()
   const { tasks, addTask, reorderTasks } = useTasksStore()
   const { categories } = useCategoriesStore()
-  const activeCategory = categories.find((category) => category.id === activeCategoryId)
 
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false)
   const [isGithubModalOpen, setIsGithubModalOpen] = useState(false)
@@ -91,6 +90,7 @@ export const App: React.FC = () => {
 
   // Filter & sort state (ephemeral — not persisted)
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null)
+  const activeCategory = categories.find((category) => category.id === activeCategoryId)
   const [priorityFilter, setPriorityFilter] = useState<Priority[]>([])
   const [sortOrder, setSortOrder] = useState<SortOrder>('createdAt')
   const [searchQuery, setSearchQuery] = useState('')
