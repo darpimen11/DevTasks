@@ -88,7 +88,7 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
       const validIssues = (data as GithubIssue[]).filter((issue) =>
         Number.isInteger(issue.id) &&
         Number.isInteger(issue.number) &&
-        typeof issue.title === 'string' &&
+        typeof issue.title === 'string' && issue.title.trim().length > 0 &&
         typeof issue.html_url === 'string' &&
         canonicalIssueUrl(issue.html_url) !== null &&
         !issue.pull_request,
@@ -211,45 +211,39 @@ export const GithubImportModal: React.FC<GithubImportModalProps> = ({ isOpen, on
                 const isDuplicate = existingIssueUrls.has(canonicalIssueUrl(issue.html_url) || '')
                 const selected = selectedIssueIds.has(issue.id)
                 return (
-                  <div
-                    key={issue.id}
-                    role="checkbox"
-                    aria-checked={selected}
-                    aria-disabled={isDuplicate}
-                    tabIndex={isDuplicate ? -1 : 0}
-                    onKeyDown={(event) => {
-                      if (!isDuplicate && (event.key === 'Enter' || event.key === ' ')) {
-                        event.preventDefault()
-                        toggleSelection(issue.id)
-                      }
-                    }}
-                    onClick={() => !isDuplicate && toggleSelection(issue.id)}
-                    className={'flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-accent/50 ' +
-                      (isDuplicate ? 'cursor-not-allowed opacity-50' : '')}
-                  >
-                    <div className="pt-0.5">
-                      {selected ? <CheckSquare className="h-4 w-4 text-accent" /> : <Square className="h-4 w-4 text-text-secondary" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="line-clamp-1 text-sm font-medium text-text-primary">{issue.title}</h4>
-                      <div className="mt-1 flex items-center gap-2">
-                        <span className="text-xs text-text-secondary">#{issue.number}</span>
-                        {isDuplicate && <span className="text-xs text-text-secondary">Already imported</span>}
-                        <a
-                          href={issue.html_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(event) => event.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
-                        >
-                          <CircleDot className="h-3 w-3" />
-                          View issue
-                        </a>
-                      </div>
-                    </div>
+                  <div key={issue.id} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 transition-colors hover:border-accent/50">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={selected}
+                      aria-label={'Select issue #' + issue.number + ': ' + issue.title}
+                      disabled={isDuplicate}
+                      onClick={() => toggleSelection(issue.id)}
+                      className="flex min-w-0 flex-1 items-start gap-3 text-left disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <span className="pt-0.5">
+                        {selected ? <CheckSquare className="h-4 w-4 text-accent" /> : <Square className="h-4 w-4 text-text-secondary" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block line-clamp-1 text-sm font-medium text-text-primary">{issue.title}</span>
+                        <span className="mt-1 flex items-center gap-2">
+                          <span className="text-xs text-text-secondary">#{issue.number}</span>
+                          {isDuplicate && <span className="text-xs text-text-secondary">Already imported</span>}
+                        </span>
+                      </span>
+                    </button>
+                    <a
+                      href={issue.html_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1 text-xs text-accent hover:underline"
+                    >
+                      <CircleDot className="h-3 w-3" />
+                      View issue
+                    </a>
                   </div>
                 )
-              })}
+              })}}
             </div>
           </div>
         )}
