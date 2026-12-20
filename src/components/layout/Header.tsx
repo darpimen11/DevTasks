@@ -60,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {/* Search Bar */}
-          <div className="relative max-w-md w-full hidden sm:block">
+          <div className="relative min-w-0 max-w-md w-full">
             <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-text-secondary">
               <Search className="h-4 w-4" />
             </span>
@@ -117,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Sort tasks"
             value={sortOrder}
             onChange={(e) => onSortOrderChange(e.target.value as SortOrder)}
-            className="text-xs rounded-lg border border-border bg-surface text-text-secondary px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent transition-colors duration-300"
+            className="hidden sm:block text-xs rounded-lg border border-border bg-surface text-text-secondary px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent transition-colors duration-300"
           >
             <option value="createdAt">Newest</option>
             <option value="priority">Priority</option>
